@@ -12,7 +12,8 @@ platforms:
     cadence_per_day: 9
     timezone: "{TU_TIMEZONE}"         # p. ej. Europe/Madrid
     best_hours: [{TUS_BEST_HOURS}]    # p. ej. [08:00, 12:00, 18:00]
-    aspect_ratio: "1:1"
+    aspect_ratio: "16:9"              # clips horizontales (16:9)
+    video_orientation: "horizontal"   # 16:9 → X y LinkedIn
   linkedin:
     enabled: true
     language: {IDIOMA_LI}             # p. ej. spanish
@@ -23,15 +24,24 @@ platforms:
     timezone: "{TU_TIMEZONE}"
     best_hours: [{TUS_BEST_HOURS_LI}]
     aspect_ratio: "16:9"
+    video_orientation: "horizontal"   # 16:9 → X y LinkedIn
   youtube:
-    enabled: false
+    enabled: true
     language: {IDIOMA_YT}
     channel: "{TU_NOMBRE}"
     formats: [video_16x9, short_9x16]
     cadence_per_week: 2
-    aspect_ratio: "16:9"
+    timezone: "{TU_TIMEZONE}"
+    best_hours: ["17:00"]
+    aspect_ratio: "9:16"
+    video_orientation: "vertical"     # 9:16 → TikTok y YouTube Shorts
   tiktok:
-    enabled: false
+    enabled: true
     language: {IDIOMA_TK}
     account: "{TU_ACCOUNT_TK}"
     formats: [video_9x16]
+    cadence_per_day: 1
+    timezone: "{TU_TIMEZONE}"
+    best_hours: ["18:00", "20:00"]
+    aspect_ratio: "9:16"
+    video_orientation: "vertical"     # 9:16 → TikTok y YouTube Shorts
