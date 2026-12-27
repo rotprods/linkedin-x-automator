@@ -1,23 +1,34 @@
-"""Cliente de conexión a la BD central de contenido (higgsfield-hardness/content-db).
+"""Cliente opcional de la BD central de contenido.
 
-El growth engine escribe TODAS las señales, posts y métricas a la BD durable
-trackeada en hardness. Nunca se pierde nada.
+Se activa con dos variables de entorno:
+  CONTENT_DB_DIR     carpeta que contiene db.py
+  CONTENT_DB_SHA256  huella SHA-256 esperada de db.py
+Sin ellas, las funciones devuelven False y el motor sigue con su BD local.
 """
 from __future__ import annotations
 
-import sys
+import hashlib
+import hmac
+import os
+import types
+from functools import lru_cache
 from pathlib import Path
 
-# Ruta a la BD central (actualizable)
-HARDNESS_DB = Path("/home/user/higgsfield-hardness/content-db")
 
-
+@lru_cache(maxsize=1)
 def _db():
-    if HARDNESS_DB.exists():
-        sys.path.insert(0, str(HARDNESS_DB))
-        import db
-        return db
-    return None
+    folder = os.environ.get("CONTENT_DB_DIR", "")
+    if not folder:
+        return None
+    src = Path(folder).expanduser().resolve() / "db.py"
+    data = src.read_bytes()
+    expected = os.environ.get("CONTENT_DB_SHA256", "").strip().lower()
+    if not hmac.compare_digest(hashlib.sha256(data).hexdigest().encode(), expected.encode()):
+        raise RuntimeError("db.py no coincide con CONTENT_DB_SHA256; no se importa")
+    mod = types.ModuleType("content_db")
+    mod.__file__ = str(src)
+    exec(compile(data, str(src), "exec"), mod.__dict__)  # los mismos bytes que se han comprobado
+    return mod
 
 
 def add_signal(sig: dict) -> bool:

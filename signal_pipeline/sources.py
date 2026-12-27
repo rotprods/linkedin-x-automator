@@ -11,6 +11,7 @@ import uuid
 from pathlib import Path
 
 from . import store
+from .sanitize import clean_text, clean_url
 from .score import score_signal
 
 
@@ -21,6 +22,12 @@ def _slug(text: str, n: int = 40) -> str:
 def signal_id(topic: str, title: str, published_at: str | None = None) -> str:
     base = f"{topic}:{_slug(title)}"
     return f"{base}-{published_at or 'na'}"
+
+
+def _clean(it: dict) -> dict:
+    """Third-party text is stored already cleaned, so no later step prints it raw."""
+    return {**it, "topic": clean_text(it.get("topic"), 80) or "misc", "title": clean_text(it.get("title"), 200),
+            "summary": clean_text(it.get("summary")), "url": clean_url(it.get("url"))}
 
 
 def ingest_feed(conn, feed_path: str | Path, weights: dict | None = None) -> dict:
@@ -38,7 +45,7 @@ def ingest_feed(conn, feed_path: str | Path, weights: dict | None = None) -> dic
     added = skipped = 0
     for it in items:
         sid = it.get("id") or signal_id(it.get("topic", "misc"), it.get("title", ""), it.get("published_at"))
-        scored = score_signal({**it, "id": sid}, weights)
+        scored = score_signal({**_clean(it), "id": sid}, weights)
         if store.add_signal(conn, scored):
             added += 1
         else:
@@ -61,7 +68,7 @@ def ingest_x_timeline(conn, tweets: list[dict]) -> dict:
             "published_at": tw.get("created_at"), "confidence": 0.5,
             "novelty": 0.5, "virality_potential": 0.5, "source": "x_timeline",
         }
-        if store.add_signal(conn, sig):
+        if store.add_signal(conn, _clean(sig)):
             added += 1
     conn.commit()
     return {"added": added}

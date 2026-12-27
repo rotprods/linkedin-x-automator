@@ -11,7 +11,7 @@ Al producir cualquier video del canal (faceless o con presentador) donde la voz 
 3. **Voz en off** — usa tu voz clonada (`{VOICE_ID}`) o TTS ElevenLabs; **español nativo, nunca guiri**.
 4. **Vídeo** — 9:16 vertical con avatar o material.
 5. **Subtítulos + QA** — quemados, sincronizados.
-6. **Publicar o encolar.**
+6. **Encolar.** Publicar solo tras la aprobación de una persona; en X y LinkedIn, mediante `scripts/hourly_tick.py`.
 
 ## Reglas de idioma
 - Español nativo de España/canal, sin acento extranjero.

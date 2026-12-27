@@ -11,6 +11,7 @@ import csv
 import os
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import parse_qsl, urlencode, urlsplit
 from zoneinfo import ZoneInfo
 
 STATE_DIR = Path(__file__).resolve().parent
@@ -65,6 +66,18 @@ def read_published() -> list[dict]:
         return list(csv.DictReader(f))
 
 
+def _norm_url(url: str) -> tuple[str, str, str]:
+    """Identity of a link: host without www, path without final slash and query without tracking."""
+    raw = (url or "").strip()
+    try:
+        parts = urlsplit(raw if "://" in raw else "//" + raw)
+        query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True)
+                 if not k.lower().startswith("utm_") and k.lower() not in {"fbclid", "gclid", "igshid"}]
+    except ValueError:
+        return "", raw, ""
+    return parts.netloc.lower().removeprefix("www."), parts.path.rstrip("/"), urlencode(query)
+
+
 def already_published(platform: str, topic: str = "", source_url: str = "", window_days: int = 7) -> bool:
     """Dedupe by source_url (the real insight identity), falling back to topic.
 
@@ -76,7 +89,7 @@ def already_published(platform: str, topic: str = "", source_url: str = "", wind
     for r in rows:
         if r.get("platform") != platform:
             continue
-        if source_url and r.get("source_url") and source_url in r["source_url"]:
+        if source_url and r.get("source_url") and _norm_url(source_url) == _norm_url(r["source_url"]):
             return True
         if not source_url and topic and r.get("topic") == topic:
             return True

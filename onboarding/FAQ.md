@@ -60,7 +60,7 @@ Reabre la ventana de autorización ("Reopen it") y revisa que el navegador no bl
 Verifica que pusiste la **Webhook URL** en `config/secrets.env` y que el canal ID es correcto. Haz un envío de prueba con el agente.
 
 **El motor encola pero no publica.**
-Comprueba que estás dentro de best-hours y que `auto_publish: true`. Si está fuera de la ventana, espera al siguiente slot.
+Comprueba que estás dentro de best-hours, que `auto_publish: true` y que has aprobado el texto con `python3 scripts/hourly_tick.py --approve ID`. Si está fuera de la ventana, espera al siguiente slot.
 
 ## 📚 Más ayuda
 - `cuestionario-9-preguntas.md` — qué te preguntará el agente

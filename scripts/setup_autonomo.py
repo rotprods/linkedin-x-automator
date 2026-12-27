@@ -61,7 +61,12 @@ def ensure_configs() -> list[str]:
     # secrets.env (gitignored) — solo si no existe
     if not (CONFIG_DIR / "secrets.env").exists():
         if (CONFIG_DIR / "secrets.example.env").exists():
-            shutil.copy(CONFIG_DIR / "secrets.example.env", CONFIG_DIR / "secrets.env")
+            data = (CONFIG_DIR / "secrets.example.env").read_bytes()
+            fd = os.open(CONFIG_DIR / "secrets.env", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, "wb") as out:
+                out.write(data)
+    if (CONFIG_DIR / "secrets.env").exists():
+        os.chmod(CONFIG_DIR / "secrets.env", 0o600)
     DATA_DIR.mkdir(exist_ok=True)
     STATE_DIR.mkdir(exist_ok=True)
     return created

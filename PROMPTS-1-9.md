@@ -47,6 +47,7 @@ growth-engine-operator (orquestador), content-creator, trend-scout, social-media
 Programa en Scheduled:
 - Research: cada 4 horas → `python3 signal_pipeline/run_every_4h.py`.
 - Publish: cada 1 hora (dentro de best-hours) → `python3 scripts/hourly_tick.py`.
+  Si responde `BLOCKED … --approve ID`, no publiques: una persona debe revisar y aprobar ese texto en una terminal.
 - Reporte diario: 1 vez al día → `python3 scripts/daily_report.py`.
 Verifica que cada runner arranca sin errores (dry-run) antes de dejarlo programado. Tras cada cambio, haz commit + push a git.
 

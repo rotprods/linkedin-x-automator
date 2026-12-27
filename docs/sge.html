@@ -249,6 +249,7 @@ Responsabilidades:
 - Puntuar señales por potencial viral (0-100) y elegir las 2-3 top.
 - Generar copy por plataforma: X en inglés (≤280, enlace en el primer reply); LinkedIn narrativo con pregunta final (enlace al final).
 - Publicar respetando un kill-switch global y horarios óptimos.
+- Publicar solo lo que muestre `python3 scripts/hourly_tick.py` como `PUBLISH`. Es la única vía; si responde `BLOCKED`, parar y pedir a una persona que lo apruebe.
 - Medir impresiones/likes/replies tras publicar y volcarlas a una BD.
 - Aprender: re-ponderar temas según el engagement real.
 
@@ -307,6 +308,7 @@ Objetivo: publicar un asset ya terminado en varias redes en paralelo.
 
 Responsabilidades:
 - Distribuir en Instagram, LinkedIn, TikTok, X, Threads + email + aviso Slack.
+- No publicar nada sin la aprobación de una persona; en X y LinkedIn, solo mediante `python3 scripts/hourly_tick.py`.
 - Adaptar el caption a cada canal.
 - No crea el asset (úsalo con un creador de contenido).
 
@@ -359,6 +361,7 @@ Objetivo: orquestar el pipeline autónomo de crecimiento en X y LinkedIn.
 - Generar copy por plataforma: X (≤280, enlace en el primer reply); LinkedIn (narrativo con pregunta final, enlace al final del body).
 - Generar una imagen 16:9 por post (modelo: nano_banana_pro).
 - Publicar respetando el kill-switch (auto_publish) y los best-hours.
+- Publicar solo lo que muestre `python3 scripts/hourly_tick.py` como `PUBLISH`. Es la única vía; si responde `BLOCKED`, parar y pedir a una persona que lo apruebe.
 - Medir impresiones/likes/replies tras publicar y volcarlas a la BD.
 - Aprender: re-ponderar temas según el engagement real.
 
@@ -387,9 +390,9 @@ Objetivo: ejecutar un ciclo completo del motor y el tick horario que publica la 
 4. Encolar en state/queue.json.
 
 ## Tick horario (publish)
-- Tomar el post de mayor prioridad de la cola.
-- Validar best-hours (no publicar fuera de la ventana).
-- Publicar vía conector OAuth y registrar external_id.
+- Ejecutar `python3 scripts/hourly_tick.py`. Es la única vía para publicar.
+- Si responde `BLOCKED`, no publicar nada. La aprobación (`--approve ID`) la da una persona en su terminal, nunca el agente.
+- Si responde `PUBLISH`, publicar exactamente ese `BODY` vía conector OAuth y registrar external_id.
 - Commit + push; avisar por Slack/Telegram.
 
 ## Reglas
@@ -405,10 +408,10 @@ Personalízalo: cadencia, horarios y plataformas.</div>
 Objetivo: publicar UN post respetando kill-switch, best-hours y los límites de cada plataforma.
 
 ## Flujo
-1. Sacar el post de mayor prioridad de la cola.
-2. Validar best-hours (no publicar fuera de la ventana).
+1. Ejecutar `python3 scripts/hourly_tick.py`. Es la única vía para publicar.
+2. Si responde `BLOCKED`, parar. La aprobación (`--approve ID`) la da una persona en su terminal, nunca el agente.
 3. QA: imagen 16:9, copy ≤280 (X), fuente real, dedupe a 7 días.
-4. Publicar vía conector OAuth; registrar el external_id.
+4. Publicar exactamente el `BODY` mostrado vía conector OAuth; registrar el external_id.
 5. Commit + push; avisar por Slack/Telegram.
 
 ## Kill-switch
@@ -427,7 +430,7 @@ Objetivo: producir reels verticales (TikTok/Reels/Shorts) con avatar y voz.
 2. Guion corto + voz (TTS o clon).
 3. Vídeo vertical 9:16 con avatar.
 4. Subtítulos + QA.
-5. Publicar o encolar.
+5. Encolar. Publicar solo tras la aprobación de una persona; en X y LinkedIn, mediante `scripts/hourly_tick.py`.
 
 ## Coste
 - ~33 créditos por reel.
@@ -577,7 +580,7 @@ Usa las plantillas descargables de la sección "Subagentes" de esta guía.</div>
       <div class="prhead"><span class="n">7</span><span class="t">Programa los crons</span><span class="tm">el automatismo</span></div>
       <div class="prbody">Programa los trabajos en Scheduled:
 - Research: cada 4 horas.
-- Publish: cada 1 hora (dentro de best-hours).
+- Publish: cada 1 hora (dentro de best-hours) → `python3 scripts/hourly_tick.py`. Si responde `BLOCKED`, no publiques: una persona debe aprobar el texto.
 - Reporte diario: 1 vez al día.
 
 Tras cada cambio, haz commit + push a git.</div>

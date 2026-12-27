@@ -10,7 +10,7 @@ Al hacer un video vertical talking-head del avatar/presentador del canal.
 2. **Voz en off** — clon del dueño (`{VOICE_ID}`), texto del guion.
 3. **Video talking-head** — image-to-video con lip-sync (modelo barato).
 4. **Subtítulos + QA** — quemados, sincronizados.
-5. **Publicar o encolar.**
+5. **Encolar.** Publicar solo tras la aprobación de una persona; en X y LinkedIn, mediante `scripts/hourly_tick.py`.
 
 ## Reglas de calidad
 - Avatar consistente (mismo elemento, sin morfing).

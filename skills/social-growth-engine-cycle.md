@@ -9,9 +9,9 @@ Ejecuta un ciclo completo del motor y el tick horario que publica la cola.
 4. Encolar en `state/queue.json`.
 
 ## Tick horario (publish)
-- Tomar el post de mayor prioridad de la cola.
-- Validar best-hours (no publicar fuera de la ventana).
-- Publicar vía conector OAuth y registrar `external_id`.
+- Ejecutar `python3 scripts/hourly_tick.py`. Es la única vía para publicar.
+- Si responde `BLOCKED`, no publicar nada. La aprobación (`--approve ID`) la da una persona en su terminal, nunca el agente.
+- Si responde `PUBLISH`, publicar exactamente ese `BODY` vía conector OAuth y registrar `external_id`.
 - Commit + push; avisar por Slack/Telegram.
 
 ## Reglas

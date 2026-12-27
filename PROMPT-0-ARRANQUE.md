@@ -46,7 +46,7 @@ Guíame y verifíca cada conexión (lee `onboarding/conectar-tools.md`):
 1. **Skills** → crea los **10 skills** leyendo `skills/` (social-growth-engine, social-growth-engine-cycle, sge-publish-one-post, social-short-pipeline, linkedin-post-quality-checklist, linkedin-prepublish-qa, shorts-production-qa, native-spanish-short-production, avatar-talking-head-shorts, higgsfield-avatar-video), sustituyendo los `{placeholders}` con mis respuestas. Sigue `onboarding/skills-produccion-setup.md` para las de calidad/producción.
 2. **AI employees (subagentes)** → configura los **6** desde `agents/` (growth-engine-operator, content-creator, trend-scout, social-media-strategist, campaign-launch-pad, youtube-specialist), adaptando los placeholders.
 3. **Config** → rellena `config/platforms.example.yaml`, `config/cadence.example.yaml`, `config/topics.example.yaml` con mis respuestas → guarda como `config/platforms.yaml`, `config/cadence.yaml`, `config/topics.yaml`.
-4. **Secrets** → copia `config/secrets.example.env` a `config/secrets.env` y dime exactamente qué credenciales me toca poner a mí (sin que aparezcan en el repo).
+4. **Secrets** → copia `config/secrets.example.env` a `config/secrets.env` con permisos 600 y dime exactamente qué credenciales me toca poner a mí (sin que aparezcan en el repo).
 
 ## FASE 4 — Provisionar mi motor (repo, .py, DB)
 1. **Crea/clona MI repo de alumno** (lee `onboarding/autoprovisionamiento.md`): si no tengo repo propio aún, ayúdame a clonar `linkedin-x-automator` como base y a inicializar git en mi cuenta.
@@ -57,7 +57,7 @@ Guíame y verifíca cada conexión (lee `onboarding/conectar-tools.md`):
 ## FASE 5 — Programar crons
 En Higgsfield **Scheduled**, programa:
 - Research: cada 4 horas.
-- Publish: cada 1 hora (SOLO dentro de mis best-hours).
+- Publish: cada 1 hora (SOLO dentro de mis best-hours) → `python3 scripts/hourly_tick.py`. Si responde `BLOCKED`, no publiques: una persona debe aprobar el texto.
 - Reporte diario: 1 vez al día (a Slack/Telegram según mi elección).
 
 ## FASE 6 — Test en falso ANTES de publicar
