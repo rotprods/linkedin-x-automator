@@ -83,7 +83,7 @@ def is_optimal_hour(platform: str) -> bool:
     plat = cfg.platforms().get("platforms", {}).get(platform, {})
     slots = plat.get("best_hours", [])
     if not slots:
-        return True
+        return False  # sin ventana configurada no se publica
     cur_hour = datetime.now(MAD).strftime("%H")
     return any(int(s.split(":")[0]) == int(cur_hour) for s in slots)
 

@@ -5,7 +5,10 @@ The queue is read/written by scripts and the scheduled jobs.
 """
 from __future__ import annotations
 
+import hashlib
 import json
+import os
+import tempfile
 import uuid
 from datetime import datetime
 from pathlib import Path
@@ -25,21 +28,36 @@ def _load() -> list[dict]:
         return []
     try:
         return json.loads(QUEUE_FILE.read_text(encoding="utf-8"))
-    except json.JSONDecodeError:
-        return []
+    except json.JSONDecodeError as exc:
+        # Seguir con una cola vacía borraría los pendientes en la próxima escritura.
+        raise RuntimeError(f"{QUEUE_FILE.name} está dañado; restáuralo desde git antes de seguir") from exc
 
 
 def _save(items: list[dict]) -> None:
-    QUEUE_FILE.write_text(json.dumps(items, ensure_ascii=False, indent=2), encoding="utf-8")
+    fd, tmp = tempfile.mkstemp(dir=QUEUE_FILE.parent, prefix=".queue-", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(items, f, ensure_ascii=False, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, QUEUE_FILE)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
 
 
 def add(platform: str, topic: str, body: str, source_url: str = "", image_url: str = "",
-        kind: str = "news", media_url: str = "", orientation: str = "") -> dict:
+        kind: str = "news", media_url: str = "", orientation: str = "",
+        untrusted: bool = True) -> dict:
     """Append a pending item. Returns the item.
 
     kind: 'news' (cite the source_url) or 'opinion' (original thought-post,
     e.g. checklists/takes — source_url optional). The watchdog only requires a
     source for kind='news'.
+
+    untrusted: True (default) means the text may come from other people and a
+    person must approve it with ``hourly_tick.py --approve ID`` first.
 
     clip fields:
       media_url  — the video/file URL to publish (horizontal 16:9 or vertical 9:16).
@@ -56,6 +74,7 @@ def add(platform: str, topic: str, body: str, source_url: str = "", image_url: s
         "media_url": media_url,
         "orientation": orientation,
         "kind": kind,
+        "untrusted": untrusted,
         "status": "pending",
         "created_at": _now(),
     }
@@ -117,6 +136,29 @@ def mark_published(item_id: str, external_id: str) -> bool:
             it["status"] = "published"
             it["external_id"] = external_id
             it["published_at"] = _now()
+            _save(items)
+            return True
+    return False
+
+
+def content_digest(item: dict) -> str:
+    """Fingerprint of everything that would be published for this item."""
+    fields = [str(item.get(k) or "") for k in ("id", "platform", "topic", "body", "source_url", "image_url", "media_url")]
+    return hashlib.sha256(json.dumps(fields, ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def is_approved(item: dict) -> bool:
+    """Only an explicit ``untrusted: false`` skips approval. Editing an item voids it."""
+    return item.get("untrusted") is False or item.get("approved_digest") == content_digest(item)
+
+
+def approve(item_id: str, digest: str) -> bool:
+    """Approve exactly the content that was reviewed."""
+    items = _load()
+    for it in items:
+        if it.get("id") == item_id and it.get("status") == "pending" and content_digest(it) == digest:
+            it["approved_digest"] = digest
+            it["approved_at"] = _now()
             _save(items)
             return True
     return False

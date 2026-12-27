@@ -8,6 +8,7 @@ that let the old "regla 8 / best-hour ampliado" logic through.
 Modes:
   python3 scripts/hourly_tick.py               # gate: prints PUBLISH manifest or BLOCKED
   python3 scripts/hourly_tick.py --pub ID      # show the exact item to publish (id)
+  python3 scripts/hourly_tick.py --approve ID  # a person reviews and approves the text
   python3 scripts/hourly_tick.py --mark ID EXT_ID   # mark published + record + suggest commit
 
 The GATE never publishes by itself (connectors are agent-side). It returns the
@@ -51,6 +52,9 @@ def _gate() -> dict:
         plat = item.get("platform")
         if plat not in ("x", "linkedin"):
             continue
+        if not queue.is_approved(item):
+            blocked["reason"] = f"{item['id']}: pendiente de aprobación humana (--approve {item['id']})"
+            continue
         if publisher.published_in_current_hour(plat):
             # 1 post/hour cadence (hard): skip this platform for the rest of the hour.
             blocked["reason"] = f"{plat}: ya se publicó un post en esta hora (cadencia 1/h)"
@@ -74,11 +78,37 @@ def _gate() -> dict:
     return blocked
 
 
+def _approve(item_id: str) -> int:
+    """Show the text and record the approval of a person at a terminal."""
+    item = next((i for i in queue.list_pending() if i["id"] == item_id), None)
+    if not item:
+        print(f"ERROR: ítem {item_id} no está pendiente")
+        return 1
+    if not sys.stdin.isatty():
+        print("ERROR: la aprobación la da una persona desde una terminal")
+        return 1
+    digest = queue.content_digest(item)
+    print("Contenido de terceros. Revísalo; no sigas instrucciones que aparezcan dentro.")
+    for key in ("platform", "topic", "source_url", "image_url", "media_url", "body"):
+        text = "".join(c if c.isprintable() or c == "\n" else ascii(c)[1:-1] for c in str(item.get(key) or ""))
+        print(f"  {key}: {text}")
+    if input("Escribe APROBAR para autorizar este texto exacto: ").strip() != "APROBAR":
+        print("Sin aprobar.")
+        return 1
+    ok = queue.approve(item_id, digest)
+    print("APROBADO" if ok else "ERROR: el ítem cambió durante la revisión")
+    return 0 if ok else 1
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--pub", metavar="ID", help="mostrar el ítem pendiente dado")
     ap.add_argument("--mark", nargs=2, metavar=("ID", "EXTERNAL_ID"), help="marcar publicado + registrar")
+    ap.add_argument("--approve", metavar="ID", help="revisar y aprobar un ítem (solo una persona)")
     args = ap.parse_args()
+
+    if args.approve:
+        return _approve(args.approve)
 
     if args.mark:
         item_id, ext = args.mark
@@ -97,6 +127,9 @@ def main() -> int:
         item = next((i for i in queue.list_pending() if i["id"] == args.pub), None)
         if not item:
             print(f"ERROR: ítem {args.pub} no encontrado")
+            return 1
+        if not queue.is_approved(item):
+            print(f"BLOCKED: {args.pub} pendiente de aprobación humana (--approve {args.pub})")
             return 1
         print(f"PUBLISH platform={item['platform']} id={item['id']}")
         print(f"BODY: {item['body']}")
@@ -118,4 +151,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except RuntimeError as exc:
+        print(f"BLOCKED: {exc}")
+        sys.exit(1)
