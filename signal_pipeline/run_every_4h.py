@@ -19,6 +19,7 @@ sys.path.insert(0, str(ROOT))
 
 from signal_pipeline import store  # noqa: E402
 from signal_pipeline import config as cfg  # noqa: E402
+from signal_pipeline.sanitize import clean_text  # noqa: E402
 from signal_pipeline.sources import ingest_feed, ingest_x_timeline  # noqa: E402
 from contentdb_client import add_signal as db_add_signal  # noqa: E402
 
@@ -43,7 +44,7 @@ def main() -> None:
     print(f"Auto-publish: {plat['auto_publish']}")
     print(f"Top unused signals:")
     for s in top:
-        print(f"  [{s['score']:.2f}] {s['topic']:>28} | {s['title'][:80]}")
+        print(f"  [{s['score']:.2f}] {clean_text(s['topic'], 80):>28} | {clean_text(s['title'], 80)}")
     conn.close()
 
 

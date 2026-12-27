@@ -21,7 +21,7 @@
 
 ## 🤖 Automatización
 - [ ] Cron Research: cada 4h
-- [ ] Cron Publish: cada 1h (dentro de best-hours)
+- [ ] Cron Publish: cada 1h (dentro de best-hours) con `python3 scripts/hourly_tick.py`
 - [ ] Cron Reporte diario (Slack/Telegram)
 
 ## 🧪 Test en falso (obligatorio)

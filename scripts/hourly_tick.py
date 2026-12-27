@@ -63,7 +63,8 @@ def _gate() -> dict:
         plat = item.get("platform")
         if plat not in ("x", "linkedin"):
             continue
-        if not _valid_id(item) or not isinstance(item.get("body"), str):
+        if not _valid_id(item) or not isinstance(item.get("body"), str) or not all(
+                isinstance(item.get(k) or "", str) for k in ("topic", "source_url", "image_url", "media_url")):
             blocked["reason"] = "hay un ítem mal formado en la cola"
             continue
         if not queue.is_approved(item):

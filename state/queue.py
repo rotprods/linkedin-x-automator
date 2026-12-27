@@ -41,7 +41,7 @@ def _save(items: list[dict]) -> None:
     fd, tmp = tempfile.mkstemp(dir=QUEUE_FILE.parent, prefix=".queue-", suffix=".tmp")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(items, f, ensure_ascii=False, indent=2)
+            json.dump(items, f, indent=2)
             f.flush()
             os.fsync(f.fileno())
         os.chmod(tmp, 0o644)

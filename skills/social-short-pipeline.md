@@ -7,7 +7,7 @@ Produce reels verticales (TikTok/Reels/Shorts) con avatar y voz.
 2. Guion corto + voz (TTS o clon).
 3. Vídeo vertical 9:16 con avatar.
 4. Subtítulos + QA.
-5. Publicar o encolar.
+5. Encolar. Publicar solo tras la aprobación de una persona; en X y LinkedIn, mediante `scripts/hourly_tick.py`.
 
 ## Coste
 - ~33 créditos por reel (referencia).

@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 MAX_TEXT = 1200
 _TAG = re.compile(r"</?[A-Za-z!][^<>]{0,500}>")
 _TLD = (r"(?:com|co|news|io|ai|org|net|eu|dev|blog|media|gov|uk|kr|cn|es|me|xyz|app|site|link|ly|it|to|info|biz|online|"
-        r"shop|store|top|club|live|pro|tech|ru|de|fr|br|mx|ar|cl|us|ca|au|in|jp|gg|tv|cc|ws|su|pw|tk|ml|ga|cf|gq|test)")
+        r"sh|shop|store|top|club|live|pro|tech|ru|de|fr|br|mx|ar|cl|us|ca|au|in|jp|gg|tv|cc|ws|su|pw|tk|ml|ga|cf|gq|test)")
 _LINK = re.compile(
     r"(?:[a-z][a-z0-9+.-]*://|www\.)\S+|(?<![@\w.-])(?:[\w-]+\.)+" + _TLD + r"(?![\w-])(?:[:/?#]\S*)?",
     re.IGNORECASE,

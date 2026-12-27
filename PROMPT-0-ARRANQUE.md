@@ -57,7 +57,7 @@ Guíame y verifíca cada conexión (lee `onboarding/conectar-tools.md`):
 ## FASE 5 — Programar crons
 En Higgsfield **Scheduled**, programa:
 - Research: cada 4 horas.
-- Publish: cada 1 hora (SOLO dentro de mis best-hours).
+- Publish: cada 1 hora (SOLO dentro de mis best-hours) → `python3 scripts/hourly_tick.py`. Si responde `BLOCKED`, no publiques: una persona debe aprobar el texto.
 - Reporte diario: 1 vez al día (a Slack/Telegram según mi elección).
 
 ## FASE 6 — Test en falso ANTES de publicar

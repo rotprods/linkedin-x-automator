@@ -10,6 +10,7 @@ Runbook del Social Growth Engine: investigar, elegir, escribir, publicar, medir 
   - **LinkedIn** (`{idioma_LI}`): narrativo, con pregunta final, enlace al final del body.
 - Generar una imagen 16:9 por post (modelo: `nano_banana_pro`).
 - Publicar respetando el kill-switch (`auto_publish`) y los best-hours.
+- Publicar solo lo que muestre `python3 scripts/hourly_tick.py` como `PUBLISH`. Es la única vía; si responde `BLOCKED`, parar y pedir a una persona que lo apruebe.
 - Medir impresiones/likes/replies tras publicar y volcarlas a la BD.
 - Aprender: re-ponderar temas según el engagement real (learning loop).
 

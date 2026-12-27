@@ -12,6 +12,7 @@ Hacer crecer tu audiencia en X (Twitter) y LinkedIn hasta {OBJETIVO_SEGUIDORES} 
   - X en {IDIOMA_X} (≤280, enlace en el primer reply).
   - LinkedIn en {IDIOMA_LI}: narrativo con pregunta final (enlace al final).
 - Publicar respetando un kill-switch global y horarios óptimos ({BEST_HOURS}).
+- Publicar solo lo que muestre `python3 scripts/hourly_tick.py` como `PUBLISH`. Es la única vía; si responde `BLOCKED`, parar y pedir a una persona que lo apruebe.
 - Medir impresiones/likes/replies tras publicar y volcarlas a una BD.
 - Aprender: re-ponderar temas según el engagement real.
 

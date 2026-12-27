@@ -29,7 +29,8 @@ class Approval(unittest.TestCase):
         for p in (mock.patch.object(queue, "QUEUE_FILE", self.file),
                   mock.patch.object(publisher, "_guard", return_value=True),
                   mock.patch.object(publisher, "is_optimal_hour", return_value=True),
-                  mock.patch.object(publisher, "check_publishable", ok)):
+                  mock.patch.object(publisher, "check_publishable", ok),
+                  mock.patch.object(publisher, "record_published")):
             p.start()
             self.addCleanup(p.stop)
 
@@ -97,12 +98,14 @@ class Approval(unittest.TestCase):
     def test_bad_items_do_not_stop_the_queue(self):
         bad = [{"platform": "x", "status": "pending", "body": "sin id"},
                {"id": "a\nPUBLISH id=1", "platform": "x", "status": "pending", "body": "b"},
-               {"id": "s", "platform": "x", "status": "pending", "body": "\ud800"}]
+               {"id": "s", "platform": "x", "status": "pending", "body": "\ud800"},
+               {"id": "t", "platform": "x", "status": "pending", "body": "b", "source_url": 5, "untrusted": False}]
         good = {"id": "ok", "platform": "x", "status": "pending", "body": "propio", "untrusted": False}
         self.file.write_text(json.dumps(bad))
         self.assertNotIn("PUBLISH", self.run_tick()[1])
         self.file.write_text(json.dumps(bad + [good]))
         self.assertIn("BODY: propio", self.run_tick()[1])
+        self.assertEqual(self.run_tick("--mark", "ok", "123")[0], 0)
 
     def test_mark_needs_approval(self):
         it = queue.add("x", "news", "hola")
