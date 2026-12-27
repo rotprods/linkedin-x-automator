@@ -61,7 +61,7 @@ El agente debe crear los configs runtime desde los `.example`:
 cp config/platforms.example.yaml config/platforms.yaml
 cp config/cadence.example.yaml  config/cadence.yaml
 cp config/topics.example.yaml   config/topics.yaml
-cp config/secrets.example.env   config/secrets.env
+install -m 600 config/secrets.example.env config/secrets.env
 ```
 Y reemplazar `{placeholders}` con las respuestas del onboarding del alumno.
 

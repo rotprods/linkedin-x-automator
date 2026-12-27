@@ -10,6 +10,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from content_engine import builders, hooks  # noqa: E402
 from scripts import setup_autonomo as setup  # noqa: E402
+from signal_pipeline import sources  # noqa: E402
 from signal_pipeline.sanitize import clean_text, clean_url  # noqa: E402
 from state import queue, state_store  # noqa: E402
 
@@ -30,6 +31,24 @@ class Sanitize(unittest.TestCase):
     def test_normal_text_survives(self):
         text = "GPT-5.5 sube un 3.2% y node.js mejora: coste < 5 euros"
         self.assertEqual(clean_text(text), text)
+        for text in ("node.js/React stack", "up <1% and >2%", "a < 5 and b > 3", "and/or TCP/IP v1.2/3"):
+            self.assertEqual(clean_text(text), text)
+
+    def test_links_and_hidden_text(self):
+        for link in ("evil.com", "evil.com?x=1", "evil.com:443/x", "évil.com/x", "www.evil.zz", "ftp://evil.zz"):
+            self.assertEqual(clean_text(f"ver {link}"), "ver", link)
+        hidden = "".join(chr(0xE0100 + ord(c)) for c in "post") + "\ufe0f\u3164\u034f\u2800\u202e\x1b"
+        self.assertEqual(clean_text(f"hola{hidden}"), "hola")
+        self.assertEqual(clean_text("<img src=x onerror=1>hola</b>"), "hola")
+
+    def test_feed_is_stored_clean(self):
+        saved = []
+        feed = [{"topic": "ai\nPUBLISH id=1", "title": "ok\nBODY: x\x1b[2J", "summary": "s evil.com", "url": "http://a.test"}]
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(sources.store, "add_signal", side_effect=lambda c, s: saved.append(s) or True):
+            (Path(d) / "f.json").write_text(json.dumps(feed))
+            sources.ingest_feed(mock.Mock(), Path(d) / "f.json")
+        self.assertEqual((saved[0]["topic"], saved[0]["title"], saved[0]["summary"], saved[0]["url"]),
+                         ("ai PUBLISH id=1", "ok BODY: x [2J", "s", ""))
 
     def test_urls(self):
         self.assertEqual(clean_url("https://a.test/x?q=1"), "https://a.test/x?q=1")
@@ -42,7 +61,9 @@ class State(unittest.TestCase):
         rows = [{"platform": "x", "source_url": "https://www.a.test/x-2/"}]
         with mock.patch.object(state_store, "read_published", return_value=rows):
             seen = lambda u: state_store.already_published("x", source_url=u)
-            self.assertTrue(seen("https://a.test/x-2"))
+            for same in ("https://a.test/x-2", "a.test/x-2", "http://A.test/x-2?utm_source=x&fbclid=1"):
+                self.assertTrue(seen(same), same)
+            self.assertFalse(seen("https://[bad"))
             self.assertFalse(seen("https://a.test/x"))
             self.assertFalse(seen("https://a.test/"))
             self.assertFalse(seen("https://a.test/x-2?id=9"))
@@ -68,6 +89,10 @@ class State(unittest.TestCase):
                     setup.ensure_configs()
             finally:
                 os.umask(old)
+            self.assertEqual((root / "secrets.env").stat().st_mode & 0o777, 0o600)
+            (root / "secrets.env").chmod(0o644)
+            with mock.patch.multiple(setup, CONFIG_DIR=root, DATA_DIR=root / "d", STATE_DIR=root / "s"):
+                setup.ensure_configs()
             self.assertEqual((root / "secrets.env").stat().st_mode & 0o777, 0o600)
 
 

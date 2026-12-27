@@ -11,7 +11,7 @@ import csv
 import os
 from datetime import datetime
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit
 from zoneinfo import ZoneInfo
 
 STATE_DIR = Path(__file__).resolve().parent
@@ -67,10 +67,15 @@ def read_published() -> list[dict]:
 
 
 def _norm_url(url: str) -> tuple[str, str, str]:
-    """Identity of a link: host without www, path without final slash, and query."""
-    parts = urlsplit((url or "").strip())
-    host = parts.netloc.lower().removeprefix("www.")
-    return host, parts.path.rstrip("/"), parts.query
+    """Identity of a link: host without www, path without final slash and query without tracking."""
+    raw = (url or "").strip()
+    try:
+        parts = urlsplit(raw if "://" in raw else "//" + raw)
+        query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True)
+                 if not k.lower().startswith("utm_") and k.lower() not in {"fbclid", "gclid", "igshid"}]
+    except ValueError:
+        return "", raw, ""
+    return parts.netloc.lower().removeprefix("www."), parts.path.rstrip("/"), urlencode(query)
 
 
 def already_published(platform: str, topic: str = "", source_url: str = "", window_days: int = 7) -> bool:

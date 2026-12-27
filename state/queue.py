@@ -16,6 +16,8 @@ from zoneinfo import ZoneInfo
 
 QUEUE_FILE = Path(__file__).resolve().parent / "queue.json"
 MAD = ZoneInfo("Europe/Madrid")
+# Seguir con una cola vacía borraría los pendientes en la próxima escritura.
+_DAMAGED = "state/queue.json está dañado; repáralo o recupera una copia antes de seguir"
 
 
 def _now() -> str:
@@ -27,10 +29,12 @@ def _load() -> list[dict]:
     if not QUEUE_FILE.exists():
         return []
     try:
-        return json.loads(QUEUE_FILE.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        # Seguir con una cola vacía borraría los pendientes en la próxima escritura.
-        raise RuntimeError(f"{QUEUE_FILE.name} está dañado; restáuralo desde git antes de seguir") from exc
+        items = json.loads(QUEUE_FILE.read_text(encoding="utf-8"))
+    except ValueError as exc:  # JSON o UTF-8 no válidos
+        raise RuntimeError(_DAMAGED) from exc
+    if not isinstance(items, list) or not all(isinstance(it, dict) for it in items):
+        raise RuntimeError(_DAMAGED)
+    return items
 
 
 def _save(items: list[dict]) -> None:
@@ -144,11 +148,15 @@ def mark_published(item_id: str, external_id: str) -> bool:
 def content_digest(item: dict) -> str:
     """Fingerprint of everything that would be published for this item."""
     fields = [str(item.get(k) or "") for k in ("id", "platform", "topic", "body", "source_url", "image_url", "media_url")]
-    return hashlib.sha256(json.dumps(fields, ensure_ascii=False).encode("utf-8")).hexdigest()
+    return hashlib.sha256(json.dumps(fields, ensure_ascii=False).encode("utf-8", "surrogatepass")).hexdigest()
 
 
 def is_approved(item: dict) -> bool:
-    """Only an explicit ``untrusted: false`` skips approval. Editing an item voids it."""
+    """Only an explicit ``untrusted: false`` skips approval. Editing an item voids it.
+
+    This guards against text that slips through, not against a process that can already
+    write this file or drive a terminal.
+    """
     return item.get("untrusted") is False or item.get("approved_digest") == content_digest(item)
 
 

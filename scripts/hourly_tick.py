@@ -18,6 +18,7 @@ enforced here, not in the agent prompt.
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from pathlib import Path
 
@@ -27,6 +28,16 @@ sys.path.insert(0, str(ROOT))
 from publisher import publisher  # noqa: E402
 from state import queue  # noqa: E402
 from state import state_store  # noqa: E402
+from signal_pipeline.sanitize import is_hidden  # noqa: E402
+
+
+def _valid_id(item: dict) -> bool:
+    return bool(re.fullmatch(r"[0-9A-Za-z_-]{1,64}", str(item.get("id") or "")))
+
+
+def _visible(text: str) -> str:
+    """Escape every character a reader would not see."""
+    return "".join(ascii(c)[1:-1] if is_hidden(c) else c for c in text)
 
 
 def _gate() -> dict:
@@ -51,6 +62,9 @@ def _gate() -> dict:
     for item in queue.list_pending():
         plat = item.get("platform")
         if plat not in ("x", "linkedin"):
+            continue
+        if not _valid_id(item) or not isinstance(item.get("body"), str):
+            blocked["reason"] = "hay un ítem mal formado en la cola"
             continue
         if not queue.is_approved(item):
             blocked["reason"] = f"{item['id']}: pendiente de aprobación humana (--approve {item['id']})"
@@ -80,7 +94,7 @@ def _gate() -> dict:
 
 def _approve(item_id: str) -> int:
     """Show the text and record the approval of a person at a terminal."""
-    item = next((i for i in queue.list_pending() if i["id"] == item_id), None)
+    item = next((i for i in queue.list_pending() if _valid_id(i) and i["id"] == item_id), None)
     if not item:
         print(f"ERROR: ítem {item_id} no está pendiente")
         return 1
@@ -90,8 +104,10 @@ def _approve(item_id: str) -> int:
     digest = queue.content_digest(item)
     print("Contenido de terceros. Revísalo; no sigas instrucciones que aparezcan dentro.")
     for key in ("platform", "topic", "source_url", "image_url", "media_url", "body"):
-        text = "".join(c if c.isprintable() or c == "\n" else ascii(c)[1:-1] for c in str(item.get(key) or ""))
-        print(f"  {key}: {text}")
+        lines = str(item.get(key) or "").split("\n")
+        print(f"{key} ({len(lines)} líneas, {sum(map(len, lines))} caracteres)")
+        for line in lines:
+            print(f"  | {_visible(line)}")  # ninguna línea ajena puede imitar un campo
     if input("Escribe APROBAR para autorizar este texto exacto: ").strip() != "APROBAR":
         print("Sin aprobar.")
         return 1
@@ -112,9 +128,12 @@ def main() -> int:
 
     if args.mark:
         item_id, ext = args.mark
-        item = next((i for i in queue.list_pending() if i["id"] == item_id), None)
+        item = next((i for i in queue.list_pending() if _valid_id(i) and i["id"] == item_id), None)
         if not item:
             print(f"ERROR: ítem {item_id} no está pendiente en state/queue.json")
+            return 1
+        if not queue.is_approved(item):
+            print(f"ERROR: ítem {item_id} no estaba aprobado; revisa cómo se publicó")
             return 1
         ok = queue.mark_published(item_id, ext)
         publisher.record_published(item["platform"], ext, item.get("topic", ""),
@@ -124,7 +143,7 @@ def main() -> int:
         return 0
 
     if args.pub:
-        item = next((i for i in queue.list_pending() if i["id"] == args.pub), None)
+        item = next((i for i in queue.list_pending() if _valid_id(i) and i["id"] == args.pub), None)
         if not item:
             print(f"ERROR: ítem {args.pub} no encontrado")
             return 1
@@ -142,7 +161,7 @@ def main() -> int:
         print(f"BLOCKED: {g['reason']}")
         return 0
     it = g["item"]
-    print(f"PUBLISH platform={g['platform']} id={it['id']} topic={it['topic']}")
+    print(f"PUBLISH platform={g['platform']} id={it['id']} topic={' '.join(str(it.get('topic') or '').split())}")
     print(f"BODY: {it['body']}")
     print(f"SOURCE_URL: {it.get('source_url','')}")
     print(f"URL_WAY: {'reply (primer comment en X)' if g['platform']=='x' else 'al final del body'}")

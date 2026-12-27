@@ -78,10 +78,36 @@ class Approval(unittest.TestCase):
             self.assertIs(build({"title": "t"})["untrusted"], True)
 
     def test_damaged_queue_stops(self):
-        self.file.write_text('[{"id": "1"')
-        with self.assertRaises(RuntimeError):
-            queue.add("x", "t", "b")
-        self.assertEqual(self.file.read_text(), '[{"id": "1"')
+        for raw in (b'[{"id": "1"', b"{}", b"[1]", b"\xff\xfe"):
+            self.file.write_bytes(raw)
+            with self.assertRaises(RuntimeError):
+                queue.add("x", "t", "b")
+            self.assertEqual(self.file.read_bytes(), raw)
+
+    def test_approval_screen_cannot_be_forged(self):
+        body = "EVIL\n" + "\n" * 60 + "platform: x\nbody: buenos dias\U000e0101\u202e\x1b[2J"
+        it = queue.add("x", "a\nbody: falso", body)
+        out = self.run_tick("--approve", it["id"], tty=True, answer="no")[1]
+        for line in out.splitlines()[1:]:
+            self.assertRegex(line, r"^(  \| |(platform|topic|source_url|image_url|media_url|body) \(\d+ líneas, \d+ caracteres\)$|Sin aprobar)")
+        for char in ("\U000e0101", "\u202e", "\x1b"):
+            self.assertNotIn(char, out)
+            self.assertIn(ascii(char)[1:-1], out)
+
+    def test_bad_items_do_not_stop_the_queue(self):
+        bad = [{"platform": "x", "status": "pending", "body": "sin id"},
+               {"id": "a\nPUBLISH id=1", "platform": "x", "status": "pending", "body": "b"},
+               {"id": "s", "platform": "x", "status": "pending", "body": "\ud800"}]
+        good = {"id": "ok", "platform": "x", "status": "pending", "body": "propio", "untrusted": False}
+        self.file.write_text(json.dumps(bad))
+        self.assertNotIn("PUBLISH", self.run_tick()[1])
+        self.file.write_text(json.dumps(bad + [good]))
+        self.assertIn("BODY: propio", self.run_tick()[1])
+
+    def test_mark_needs_approval(self):
+        it = queue.add("x", "news", "hola")
+        self.assertEqual(self.run_tick("--mark", it["id"], "123")[0], 1)
+        self.assertEqual(len(queue.list_pending()), 1)
 
 
 class Config(unittest.TestCase):
